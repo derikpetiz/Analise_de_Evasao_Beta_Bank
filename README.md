@@ -10,7 +10,7 @@
 ![Status](https://img.shields.io/badge/Status-Conclu%C3%ADdo-brightgreen?style=for-the-badge)
 
 ## 1. Apresentação e Contexto
-O **Beta Bank** vem enfrentando a perda gradual de seus clientes mês a mês. Estudos de mercado no setor bancário demonstram que a retenção de clientes ativos é significativamente mais barata e rentável do que a aquisição de novos clientes (redução do CAC — Custo de Aquisição de Clientes). 
+O **Beta Bank** vem enfrentando a perda gradual de seus clientes mês a mês. Estudos de mercado no setor bancário demonstram que a retenção de clientes ativos é significativamente mais barata e rentável do que a aquisição de novos clientes (redução do CAC – Custo de Aquisição de Clientes).
 
 Este projeto desenvolve uma solução preditiva de **Aprendizado de Máquina Supervisionado (Classificação Binária)** capaz de sinalizar antecipadamente quais clientes têm alta probabilidade de encerrar suas contas na instituição, viabilizando estratégias preventivas e direcionadas de retenção.
 
@@ -27,7 +27,7 @@ A rotatividade de clientes (*churn*) impacta diretamente o faturamento, a margem
 ## 3. Objetivo
 * **Objetivo de Negócio:** Prever com precisão se um cliente deixará o banco em breve, permitindo campanhas preventivas de fidelização.
 * **Objetivo Técnico:** Construir e validar algoritmos de classificação atingindo **$F_1$-score $\ge 0.59$** no conjunto de teste final.
-* **Métricas Complementares:** Avaliar a curva ROC e calcular a métrica **AUC-ROC** para mensurar o poder discriminatório do modelo.
+* **Métricas Complementares:** Avaliar a curva ROC e calcular a métrica **AUC-ROC** para mensurar o poder de discriminação do modelo.
 
 ---
 
@@ -35,7 +35,7 @@ A rotatividade de clientes (*churn*) impacta diretamente o faturamento, a margem
 * **Linguagem:** Python 3.x
 * **Análise e Manipulação de Dados:** Pandas, NumPy
 * **Visualização de Dados:** Matplotlib, Seaborn
-* **Machine Learning & Pré-processamento:** Scikit-learn (`StandardScaler`, `train_test_split`, `DecisionTreeClassifier`, `RandomForestClassifier`, `LogisticRegression`, `roc_auc_score`, `f1_score`, `classification_report`, `confusion_matrix`)
+* **Machine Learning & Pré-processamento:** Scikit-learn (`StandardScaler`, `train_test_split`, `DecisionTreeClassifier`, `RandomForestClassifier`, `LogisticRegression`)
 * **Técnicas de Balanceamento de Classe:** Ponderação de Pesos (`class_weight='balanced'`), Sobreamostragem (*Upsampling*) e Subamostragem (*Downsampling*)
 * **Ambiente de Desenvolvimento:** Jupyter Notebook / VS Code
 
@@ -47,78 +47,116 @@ A rotatividade de clientes (*churn*) impacta diretamente o faturamento, a margem
    * Remoção de identificadores únicos sem valor preditivo (`RowNumber`, `CustomerId`, `Surname`).
    * Codificação de variáveis categóricas (`Geography`, `Gender`) via *One-Hot Encoding* (`drop_first=True`).
    * Divisão estratificada (`stratify=y`) em **60% Treino / 20% Validação / 20% Teste**.
-   * Imputação dos 909 valores nulos de `Tenure` utilizando a **mediana exclusiva do conjunto de treino** (5,0 anos) e padronização numérica via `StandardScaler` ajustado estritamente no treino.
+   * Imputação dos 909 valores nulos de `Tenure` utilizando a **mediana exclusiva do conjunto de treino** (5.0 anos), para evitar vazamento de dados.
+   * Escalonamento das variáveis numéricas com `StandardScaler` ajustado apenas nos dados de treino.
+
 2. **Modelagem Baseline (Sem Balanceamento):**
-   * Avaliação de Regressão Logística, Árvore de Decisão e Floresta Aleatória sem tratamento de classes, evidenciando o viés em favor da classe majoritária ($F_1$ máximo de `0.5705`).
+   * Treinamento inicial de Árvore de Decisão, Floresta Aleatória e Regressão Logística.
+   * Diagnóstico do colapso da métrica *Recall* (~50% dos clientes que saem não eram detectados).
+
 3. **Tratamento do Desequilíbrio de Classes:**
-   * Comparação sistemática entre `class_weight='balanced'`, *Upsampling* (fator 4x) e *Downsampling* (fração 0.25).
-4. **Otimização e Avaliação Final:**
-   * Busca em grade (*Grid Search*) para ajuste de `max_depth` e `n_estimators` na Floresta Aleatória, seguida de validação final em dados virgens (Teste).
+   * Comparação experimental das três estratégias (`class_weight='balanced'`, *Upsampling* e *Downsampling*) utilizando o conjunto de validação.
+
+4. **Otimização de Hiperparâmetros:**
+   * Busca em grade manual variando parâmetros como `max_depth`, `n_estimators`, `min_samples_leaf` e `min_samples_split`.
+
+5. **Validação Final:**
+   * Avaliação cega do modelo campeão no conjunto de Teste (20%), nunca visto durante o treinamento ou a calibração do limiar.
 
 ---
 
-## 6. Principais Resultados e Visualizações
+## 6. Resultados e Discussão
 
-| Modelo / Cenário | $F_1$-score | AUC-ROC | Recall (Churn) | Precisão (Churn) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Floresta Aleatória Baseline** *(Validação)* | 0.5705 | 0.8704 | - | - |
-| **Floresta Aleatória Otimizada (`Teste Final`)** | **0.6269** | **0.8598** | **67%** | **59%** |
+### 6.1. Diagnóstico Inicial (Modelos Base)
+Sem o tratamento do desequilíbrio de classes, os modelos apresentaram viés em favor da classe majoritária. A Regressão Logística obteve um *Recall* de apenas **19%** (detectando somente 76 de 407 clientes que saíram), enquanto a Floresta Aleatória base alcançou $F_1$-score de **0,577** no teste.
 
-### 📊 Desempenho no Conjunto de Teste (Matriz de Confusão e Curva ROC)
+### 6.2. Comparação de Técnicas de Balanceamento (Validação)
+| Técnica de Balanceamento | Modelo Campeão | $F_1$-Score (Validação) | Comportamento |
+| :--- | :--- | :---: | :--- |
+| **Ponderação de Pesos (`class_weight`)** | Random Forest | **0,626** | Equilíbrio superior entre Precisão e Recall |
+| Sobreamostragem (*Upsampling*) | Random Forest | 0,621 | Alto Recall, mas aumento de falsos positivos |
+| Subamostragem (*Downsampling*) | Random Forest | 0,612 | Perda de informações relevantes da classe majoritária |
 
+A estratégia de **ponderação de pesos (`class_weight='balanced'`)** demonstrou o melhor desempenho na validação, dispensando a duplicação artificial de registros e ajudando a reduzir o risco de *overfitting*.
+
+### 6.3. Desempenho Final no Conjunto de Teste
+Após o ajuste fino de hiperparâmetros (`n_estimators=300`, `max_depth=10`, `min_samples_leaf=2`), o modelo final foi avaliado no conjunto de teste cego (2.000 clientes):
+
+* **$F_1$-Score Final:** **0,630** (meta de 0,59 superada)
+* **AUC-ROC:** **0,862** (excelente capacidade de separação de classes)
+* **Recall (Sensibilidade):** **67%** (272 de 407 clientes em risco de churn detectados)
+* **Precisão:** **59%** (272 verdadeiros positivos vs. 191 falsos positivos)
+* **Acurácia Global:** **82%**
+
+> **Interpretação de Negócio:** O modelo identifica 2 em cada 3 clientes prestes a sair antes do cancelamento. Em termos financeiros, o custo de ofertar uma ação de retenção a 191 clientes que não sairiam (falsos positivos) é significativamente menor do que o prejuízo de perder os 272 clientes em risco real.
+
+---
+
+## 7. Visualizações
+
+### Matriz de Confusão e Curva ROC
 ![Matriz de Confusão e Curva ROC](matriz_confusao_curva_roc.png)
-
-* **Análise da Matriz de Confusão (2.000 clientes no teste):**
-  * **Verdadeiros Positivos (273):** Clientes em risco real de saída que foram corretamente detectados pelo modelo (**Recall de 67%**).
-  * **Verdadeiros Negativos (1.402):** Clientes fiéis corretamente classificados como retidos.
-  * **Falsos Negativos (134) e Falsos Positivos (191):** Equilíbrio otimizado que garantiu um **$F_1$-score de 0.6269** (superando a meta mínima de `0.59`).
-* **Curva ROC (AUC = 0.8598):** O distanciamento expressivo da curva azul em relação à linha tracejada (classificador aleatório) comprova o forte poder discriminatório do modelo.
-
----
-
-## 7. Impacto de Negócio
-* **Mitigação Proativa de Evasão:** Com um **recall de 67%**, a solução identifica aproximadamente 2 a cada 3 clientes com intenção real de encerrar suas contas antes que o cancelamento ocorra.
-* **Eficiência no Orçamento de Retenção:** Com **59% de precisão**, a equipe de CRM direciona incentivos, isenções de tarifas e atendimento personalizado com alta assertividade, evitando descontos desnecessários para clientes que já permaneceriam no banco.
-* **Aumento do LTV (*Lifetime Value*):** A retenção antecipada estende o ciclo de vida dos correntistas, protegendo a receita recorrente da instituição.
 
 ---
 
 ## 8. Estrutura do Repositório
 
 ```text
-Analise_de_Evasao_Beta_Bank/
-├── datasets/Churn.csv               # Conjunto de dados utilizado
-├── notebook.ipynb                   # Notebook completo com análise, modelagem e gráficos
-├── matriz_confusao_curva_roc.png    # Visualização das métricas finais de avaliação
-└── README.md                        # Documentação executiva do projeto
+├── datasets/
+│   └── Churn.csv               # Base de dados bruta (10.000 registros)
+├── tests/                      # Testes automatizados (pytest)
+├── app.py                      # Aplicativo Streamlit (live demo)
+├── notebook.ipynb              # Notebook com todo o pipeline analítico e de modelagem
+├── matriz_confusao_curva_roc.png # Gráficos de avaliação do modelo final
+├── requirements.txt            # Dependências do projeto
+├── .gitignore
+├── LICENSE
+└── README.md                   # Documentação do projeto
 ```
 
 ---
 
-## 9. Como Executar o Projeto
+## 9. How to run / Como Executar o Projeto
 
-```bash
-# 1. Clone este repositório
-git clone https://github.com/derikpetiz/Analise_de_Evasao_Beta_Bank.git
-
-# 2. Acesse a pasta do projeto
-cd Analise_de_Evasao_Beta_Bank
-
-# 3. Instale as dependências necessárias
-pip install pandas numpy matplotlib seaborn scikit-learn jupyter
-
-# 4. Inicie o Jupyter Notebook
-jupyter notebook
-```
+1. Clone o repositório:
+   ```bash
+   git clone https://github.com/derikpetiz/Analise_de_Evasao_Beta_Bank.git
+   cd Analise_de_Evasao_Beta_Bank
+   ```
+2. Instale as dependências (Python 3.12 recomendado):
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Execute o aplicativo Streamlit:
+   ```bash
+   streamlit run app.py
+   ```
+4. Ou abra o notebook de análise:
+   ```bash
+   jupyter notebook notebook.ipynb
+   ```
+5. Rode os testes:
+   ```bash
+   pytest
+   ```
 
 ---
 
-## 10. Autor
-**Derik Petiz**  
-* MBA em Data Science & Artificial Intelligence — TripleTen  
-* GitHub: [github.com/derikpetiz](https://github.com/derikpetiz)
+## 10. Limitations / Limitações
 
-## Limitations
-- Model trained on a static snapshot; production use needs drift monitoring and periodic retraining.
-- Precision of 59% means retention offers will reach some customers who would have stayed; the threshold should be tuned to the cost of the offer versus the cost of losing the customer.
-- Features are limited to the available dataset; behavioral signals such as usage drop and support tickets would likely improve recall.
+- O modelo foi treinado em um único banco de dados histórico (10.000 clientes); o desempenho em outros bancos, períodos ou carteiras pode ser diferente.
+- O limiar de decisão foi otimizado para $F_1$ neste conjunto de dados; em produção, o custo de falsos positivos vs. falsos negativos deve ser definido com o negócio e pode pedir outro limiar.
+- Não há monitoramento de drift nem retreino automático: sem isso, o desempenho tende a cair conforme o comportamento dos clientes muda.
+- Os resultados vêm de uma única divisão treino/validação/teste (60/20/20); validação cruzada ou validação temporal daria uma estimativa mais robusta do desempenho.
+
+---
+
+## 11. Autor
+
+**Derik Petiz** — Cientista de Dados & IA | Churn, Retenção e Monetização B2B
+
+* 20+ anos de experiência em gestão de relacionamento B2B, aplicando Machine Learning para proteger receita.
+* Currently pursuing an MBA in Data Science and AI (TripleTen), expected 2027.
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Derik_Petiz-blue?style=flat&logo=linkedin)](https://www.linkedin.com/in/derikpetiz)
+[![GitHub](https://img.shields.io/badge/GitHub-derikpetiz-black?style=flat&logo=github)](https://github.com/derikpetiz)
