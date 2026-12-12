@@ -1,5 +1,7 @@
 # 📌 Previsão de Churn de Clientes — Beta Bank
 
+> **Result:** Random Forest captured 67% of customers who would leave (recall), with 0.86 AUC-ROC, F1 0.63 and 59% precision on 2,000 test customers. In business terms: two out of three at-risk customers flagged early enough for a retention action, at the cost of some false alarms.
+
 ![Python](https://img.shields.io/badge/Python-3.x-blue?style=for-the-badge&logo=python)
 ![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-Machine%20Learning-orange?style=for-the-badge&logo=scikit-learn)
 ![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?style=for-the-badge&logo=pandas)
@@ -95,7 +97,7 @@ Analise_de_Evasao_Beta_Bank/
 
 ```bash
 # 1. Clone este repositório
-git clone [https://github.com/derikpetiz/Analise_de_Evasao_Beta_Bank.git](https://github.com/derikpetiz/Analise_de_Evasao_Beta_Bank.git)
+git clone https://github.com/derikpetiz/Analise_de_Evasao_Beta_Bank.git
 
 # 2. Acesse a pasta do projeto
 cd Analise_de_Evasao_Beta_Bank
@@ -113,3 +115,8 @@ jupyter notebook
 **Derik Petiz**  
 * MBA em Data Science & Artificial Intelligence — TripleTen  
 * GitHub: [github.com/derikpetiz](https://github.com/derikpetiz)
+
+## Limitations
+- Model trained on a static snapshot; production use needs drift monitoring and periodic retraining.
+- Precision of 59% means retention offers will reach some customers who would have stayed; the threshold should be tuned to the cost of the offer versus the cost of losing the customer.
+- Features are limited to the available dataset; behavioral signals such as usage drop and support tickets would likely improve recall.
