@@ -43,7 +43,7 @@ def test_documented_metrics_are_still_in_readme():
     readme_path = Path(__file__).resolve().parents[1] / "README.md"
     readme = readme_path.read_text(encoding="utf-8")
     # Tokens as documented in README.md; update both places together.
-    for token in ("67% recall", "0.86 AUC-ROC", "F1 0.63", "59% precision"):
+    for token in ("67% of customers who would leave (recall)", "0.86 AUC-ROC", "F1 0.63", "59% precision"):
         assert token in readme
 
 
