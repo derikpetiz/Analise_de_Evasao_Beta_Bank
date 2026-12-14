@@ -82,8 +82,8 @@ A estratégia de **ponderação de pesos (`class_weight='balanced'`)** demonstro
 ### 6.3. Desempenho Final no Conjunto de Teste
 Após o ajuste fino de hiperparâmetros (`n_estimators=300`, `max_depth=10`, `min_samples_leaf=2`), o modelo final foi avaliado no conjunto de teste cego (2.000 clientes):
 
-* **$F_1$-Score Final:** **0,630** (meta de 0,59 superada)
-* **AUC-ROC:** **0,862** (excelente capacidade de separação de classes)
+* **$F_1$-Score Final:** **0,6269** (meta de 0,59 superada)
+* **AUC-ROC:** **0,8598** (excelente capacidade de separação de classes)
 * **Recall (Sensibilidade):** **67%** (272 de 407 clientes em risco de churn detectados)
 * **Precisão:** **59%** (272 verdadeiros positivos vs. 191 falsos positivos)
 * **Acurácia Global:** **82%**
