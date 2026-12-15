@@ -142,6 +142,10 @@ Após o ajuste fino de hiperparâmetros (`n_estimators=300`, `max_depth=10`, `mi
 
 ---
 
+### Reprodutibilidade (seed)
+
+A seed é fixa em `42`: `SEED = 42` em `app.py` e `random_state=42` no notebook (divisão treino/teste e modelos), para que os resultados sejam reproduzíveis.
+
 ## 10. Limitations / Limitações
 
 - O modelo foi treinado em um único banco de dados histórico (10.000 clientes); o desempenho em outros bancos, períodos ou carteiras pode ser diferente.
